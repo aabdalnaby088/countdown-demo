@@ -110,14 +110,15 @@ onBeforeUnmount(() => {
     <header>
       <h1>Session-timeout drift demo</h1>
       <p class="sub">
-        Start the countdown, then switch tabs or block the main thread and watch the
-        drift grow. Open DevTools to see one console line per tick.
+        Press Start, then leave the page for a while and come back. On a phone: switch
+        to another app or lock the screen for a minute or two. On a computer: switch
+        tabs, or block the main thread below.
       </p>
     </header>
 
     <div class="controls">
-      <label>
-        Duration
+      <label class="duration">
+        <span>Duration</span>
         <select v-model.number="durationSeconds">
           <option v-for="opt in durationOptions" :key="opt.seconds" :value="opt.seconds">
             {{ opt.label }}
@@ -129,37 +130,43 @@ onBeforeUnmount(() => {
         {{ running ? 'Reset' : 'Start' }}
       </button>
 
-      <button type="button" @click="blockMainThread">Block main thread for 3 s</button>
+      <button type="button" class="block" @click="blockMainThread">
+        Block main thread for 3 s
+      </button>
 
       <span v-if="lastBlockMs !== null" class="note">
         Last block: {{ Math.round(lastBlockMs) }} ms
       </span>
     </div>
 
-    <div class="columns">
-      <div class="column">
-        <NaiveCountdown
-          ref="naive"
-          :duration-seconds="durationSeconds"
-          @started="onNaiveStarted"
-          @tick="onNaiveTick"
-          @expired="naiveDrift?.onStop()"
-          @reset="onNaiveReset"
-        />
-        <DriftPanel ref="naiveDrift" label="naive" />
-      </div>
+    <!-- Both timers in one row, on every screen size, so they can be compared at a glance. -->
+    <div class="timers">
+      <NaiveCountdown
+        ref="naive"
+        :duration-seconds="durationSeconds"
+        @started="onNaiveStarted"
+        @tick="onNaiveTick"
+        @expired="naiveDrift?.onStop()"
+        @reset="onNaiveReset"
+      />
+      <FixedCountdown
+        ref="fixed"
+        :duration-seconds="durationSeconds"
+        @started="onFixedStarted"
+        @tick="onFixedTick"
+        @expired="fixedDrift?.onStop()"
+        @reset="onFixedReset"
+      />
+    </div>
 
-      <div class="column">
-        <FixedCountdown
-          ref="fixed"
-          :duration-seconds="durationSeconds"
-          @started="onFixedStarted"
-          @tick="onFixedTick"
-          @expired="fixedDrift?.onStop()"
-          @reset="onFixedReset"
-        />
-        <DriftPanel ref="fixedDrift" label="fixed" :show-visibility-log="false" />
-      </div>
+    <div class="panels">
+      <DriftPanel ref="naiveDrift" title="Drift: counting ticks" label="naive" />
+      <DriftPanel
+        ref="fixedDrift"
+        title="Drift: reading the clock"
+        label="fixed"
+        :show-visibility-log="false"
+      />
     </div>
   </main>
 </template>
@@ -168,61 +175,115 @@ onBeforeUnmount(() => {
 .page {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 3rem;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #1f2937;
+  padding: clamp(1rem, 4vw, 2rem) max(1rem, env(safe-area-inset-right))
+    calc(2.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: clamp(1.3rem, 5.5vw, 1.6rem);
+  line-height: 1.2;
 }
 .sub {
-  margin: 0.4rem 0 0;
+  margin: 0.5rem 0 0;
   color: #6b7280;
+  line-height: 1.5;
 }
+
+/* Controls */
 .controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin: 1.5rem 0;
+  margin: 1.25rem 0;
 }
-label {
+.duration {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 select,
 button {
+  /* 16px minimum keeps iOS Safari from zooming in when the select is tapped. */
   font: inherit;
-  padding: 0.45rem 0.8rem;
+  font-size: 1rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
   border: 1px solid #c4c9d2;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #fff;
+  color: inherit;
   cursor: pointer;
+  touch-action: manipulation;
 }
 button.primary {
   background: #1f2937;
   border-color: #1f2937;
   color: #fff;
-  min-width: 6rem;
+  min-width: 6.5rem;
+  font-weight: 600;
 }
-button:hover {
-  filter: brightness(0.96);
+@media (hover: hover) {
+  button:hover {
+    filter: brightness(0.96);
+  }
+}
+button:active {
+  filter: brightness(0.9);
 }
 .note {
   color: #6b7280;
   font-size: 0.875rem;
 }
-.columns {
+
+/* Timers: always two columns */
+.timers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.5rem, 2.5vw, 1.5rem);
+}
+
+/* Drift panels: two columns on wide screens, stacked on phones */
+.panels {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
+  margin-top: 1rem;
   align-items: start;
 }
-@media (max-width: 760px) {
-  .columns {
+
+@media (max-width: 640px) {
+  /* Duration + Start share a row, the block button takes the next one. */
+  .duration {
+    flex: 1 1 auto;
+  }
+  .duration select {
+    flex: 1;
+  }
+  button.primary {
+    flex: 1 1 auto;
+  }
+  button.block {
+    flex: 1 1 100%;
+  }
+
+  /* Keep both timers visible while scrolling through the panels. */
+  .timers {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -1rem;
+    padding: 0.5rem 1rem;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    background: rgb(246 247 249 / 0.92);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .panels {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
   }
 }
 </style>

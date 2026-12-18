@@ -112,27 +112,30 @@ defineExpose({ start, reset })
 
 <style scoped>
 .countdown {
-  padding: 1.25rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
   border: 1px solid #a7d7b8;
   border-radius: 8px;
   background: #fff;
   text-align: center;
 }
 .label {
-  font-size: 0.8rem;
+  font-size: clamp(0.65rem, 2.6vw, 0.8rem);
+  line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #15803d;
 }
 .time {
   margin-top: 0.35rem;
-  font-size: 2.75rem;
+  font-size: clamp(1.9rem, 9vw, 2.75rem);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #111827;
 }
 .expired .time {
-  font-size: 1.75rem;
+  font-size: clamp(1.05rem, 5vw, 1.75rem);
   color: #b91c1c;
 }
 </style>

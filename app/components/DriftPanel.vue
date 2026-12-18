@@ -4,12 +4,14 @@
 
 const props = withDefaults(
   defineProps<{
+    /** Panel heading. */
+    title?: string
     /** Prefix for console lines, so two panels can be told apart. */
     label?: string
     /** Show the visibilitychange log (only one panel needs it). */
     showVisibilityLog?: boolean
   }>(),
-  { label: 'naive', showVisibilityLog: true },
+  { title: 'Drift', label: 'naive', showVisibilityLog: true },
 )
 
 interface VisibilityLogEntry {
@@ -118,7 +120,7 @@ const fmt = (n: number, digits = 1) => n.toFixed(digits)
 
 <template>
   <section class="panel">
-    <h3>Drift</h3>
+    <h3>{{ title }}</h3>
 
     <dl class="stats">
       <dt>Real elapsed</dt>
@@ -167,8 +169,9 @@ const fmt = (n: number, digits = 1) => n.toFixed(digits)
 
 <style scoped>
 .panel {
-  margin-top: 1rem;
-  padding: 1rem 1.25rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(0.85rem, 3vw, 1rem) clamp(0.9rem, 3.5vw, 1.25rem);
   border: 1px solid #d0d4dc;
   border-radius: 8px;
   background: #fff;
@@ -232,6 +235,7 @@ dd {
 }
 .log li {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   align-items: center;
   padding: 0.25rem 0;
